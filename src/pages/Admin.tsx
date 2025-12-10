@@ -1,0 +1,335 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Users, Loader2 } from 'lucide-react';
+import { Header } from '@/components/Header';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/hooks/useAuth';
+import { useAdminProperties, useDeleteProperty, useUpdateProperty } from '@/hooks/useProperties';
+import { useContacts, useDeleteContact } from '@/hooks/useContacts';
+import { PropertyForm } from '@/components/admin/PropertyForm';
+import { propertyTypeLabels, transactionTypeLabels, Property } from '@/types/property';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+export default function Admin() {
+  const navigate = useNavigate();
+  const { user, isAdmin, loading: authLoading } = useAuth();
+  const { toast } = useToast();
+
+  const { data: properties, isLoading: propertiesLoading } = useAdminProperties();
+  const { data: contacts, isLoading: contactsLoading } = useContacts();
+  const deleteProperty = useDeleteProperty();
+  const updateProperty = useUpdateProperty();
+  const deleteContact = useDeleteContact();
+
+  const [showForm, setShowForm] = useState(false);
+  const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [deletePropertyId, setDeletePropertyId] = useState<string | null>(null);
+  const [deleteContactId, setDeleteContactId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && (!user || !isAdmin)) {
+      navigate('/login');
+    }
+  }, [user, isAdmin, authLoading, navigate]);
+
+  const handleDelete = async () => {
+    if (!deletePropertyId) return;
+    try {
+      await deleteProperty.mutateAsync(deletePropertyId);
+      toast({ title: 'Imóvel excluído com sucesso' });
+    } catch (error) {
+      toast({ title: 'Erro ao excluir', variant: 'destructive' });
+    }
+    setDeletePropertyId(null);
+  };
+
+  const handleDeleteContact = async () => {
+    if (!deleteContactId) return;
+    try {
+      await deleteContact.mutateAsync(deleteContactId);
+      toast({ title: 'Contato excluído com sucesso' });
+    } catch (error) {
+      toast({ title: 'Erro ao excluir', variant: 'destructive' });
+    }
+    setDeleteContactId(null);
+  };
+
+  const toggleActive = async (property: Property) => {
+    try {
+      await updateProperty.mutateAsync({
+        id: property.id,
+        active: !property.active,
+      });
+      toast({ title: property.active ? 'Imóvel desativado' : 'Imóvel ativado' });
+    } catch (error) {
+      toast({ title: 'Erro ao atualizar', variant: 'destructive' });
+    }
+  };
+
+  const toggleFeatured = async (property: Property) => {
+    try {
+      await updateProperty.mutateAsync({
+        id: property.id,
+        featured: !property.featured,
+      });
+      toast({ title: property.featured ? 'Destaque removido' : 'Adicionado aos destaques' });
+    } catch (error) {
+      toast({ title: 'Erro ao atualizar', variant: 'destructive' });
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return null;
+  }
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      minimumFractionDigits: 0,
+    }).format(price);
+  };
+
+  return (
+    <div className="min-h-screen bg-muted">
+      <Header />
+
+      <main className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-2xl md:text-3xl font-serif font-bold text-foreground">
+            Painel Administrativo
+          </h1>
+        </div>
+
+        <Tabs defaultValue="properties" className="space-y-6">
+          <TabsList className="grid w-full max-w-md grid-cols-2">
+            <TabsTrigger value="properties">Imóveis</TabsTrigger>
+            <TabsTrigger value="contacts">
+              <Users className="w-4 h-4 mr-2" />
+              Contatos
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="properties" className="space-y-6">
+            <div className="flex justify-end">
+              <Button onClick={() => { setEditingProperty(null); setShowForm(true); }}>
+                <Plus className="w-4 h-4 mr-2" />
+                Novo Imóvel
+              </Button>
+            </div>
+
+            {propertiesLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : properties && properties.length > 0 ? (
+              <div className="bg-card rounded-xl shadow-card overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-sm font-semibold text-foreground">Imóvel</th>
+                        <th className="px-4 py-3 text-left text-sm font-semibold text-foreground">Tipo</th>
+                        <th className="px-4 py-3 text-left text-sm font-semibold text-foreground">Preço</th>
+                        <th className="px-4 py-3 text-left text-sm font-semibold text-foreground">Status</th>
+                        <th className="px-4 py-3 text-right text-sm font-semibold text-foreground">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {properties.map((property) => (
+                        <tr key={property.id} className="hover:bg-muted/50">
+                          <td className="px-4 py-4">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={property.images?.[0] || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=100&h=100&fit=crop'}
+                                alt={property.title}
+                                className="w-12 h-12 rounded-lg object-cover"
+                              />
+                              <div>
+                                <div className="font-medium text-foreground line-clamp-1">
+                                  {property.title}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {property.neighborhood}, {property.city}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <Badge variant="outline">
+                              {propertyTypeLabels[property.property_type]}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-4 font-medium">
+                            {formatPrice(property.price)}
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex items-center gap-2">
+                              <Badge className={property.active ? 'bg-green-500' : 'bg-muted'}>
+                                {property.active ? 'Ativo' : 'Inativo'}
+                              </Badge>
+                              {property.featured && (
+                                <Badge className="bg-gold">Destaque</Badge>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => toggleFeatured(property)}
+                                title={property.featured ? 'Remover destaque' : 'Destacar'}
+                              >
+                                <Star className={`w-4 h-4 ${property.featured ? 'fill-gold text-gold' : ''}`} />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => toggleActive(property)}
+                                title={property.active ? 'Desativar' : 'Ativar'}
+                              >
+                                {property.active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => { setEditingProperty(property); setShowForm(true); }}
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setDeletePropertyId(property.id)}
+                              >
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-12 bg-card rounded-xl">
+                <p className="text-muted-foreground mb-4">Nenhum imóvel cadastrado</p>
+                <Button onClick={() => setShowForm(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Adicionar primeiro imóvel
+                </Button>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="contacts" className="space-y-6">
+            {contactsLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : contacts && contacts.length > 0 ? (
+              <div className="grid gap-4">
+                {contacts.map((contact) => (
+                  <div key={contact.id} className="bg-card rounded-xl p-6 shadow-card">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-1">
+                        <h3 className="font-semibold text-foreground">{contact.name}</h3>
+                        <p className="text-sm text-muted-foreground">{contact.email}</p>
+                        <p className="text-sm text-muted-foreground">{contact.phone}</p>
+                        {contact.message && (
+                          <p className="text-sm text-foreground mt-2 pt-2 border-t border-border">
+                            {contact.message}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {new Date(contact.created_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setDeleteContactId(contact.id)}
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 bg-card rounded-xl">
+                <p className="text-muted-foreground">Nenhum contato recebido</p>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </main>
+
+      {/* Property Form Dialog */}
+      {showForm && (
+        <PropertyForm
+          property={editingProperty}
+          onClose={() => { setShowForm(false); setEditingProperty(null); }}
+        />
+      )}
+
+      {/* Delete Property Dialog */}
+      <AlertDialog open={!!deletePropertyId} onOpenChange={() => setDeletePropertyId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir imóvel?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. O imóvel será permanentemente removido.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Contact Dialog */}
+      <AlertDialog open={!!deleteContactId} onOpenChange={() => setDeleteContactId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir contato?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteContact} className="bg-destructive hover:bg-destructive/90">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
