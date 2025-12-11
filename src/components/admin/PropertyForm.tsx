@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { X, Loader2, Plus, Trash2 } from 'lucide-react';
+import { X, Loader2, Plus, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { supabase } from '@/integrations/supabase/client';
 import { useCreateProperty, useUpdateProperty } from '@/hooks/useProperties';
 import { Property, PropertyType, TransactionType } from '@/types/property';
 import { useToast } from '@/hooks/use-toast';
@@ -45,6 +46,7 @@ export function PropertyForm({ property, onClose }: PropertyFormProps) {
   const updateProperty = useUpdateProperty();
   const [images, setImages] = useState<string[]>(property?.images || []);
   const [newImageUrl, setNewImageUrl] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   const {
     register,
@@ -80,6 +82,45 @@ export function PropertyForm({ property, onClose }: PropertyFormProps) {
     if (newImageUrl.trim()) {
       setImages([...images, newImageUrl.trim()]);
       setNewImageUrl('');
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) {
+      return;
+    }
+
+    setUploading(true);
+    const file = e.target.files[0];
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from('property-images')
+        .upload(filePath, file);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data } = supabase.storage
+        .from('property-images')
+        .getPublicUrl(filePath);
+
+      setImages([...images, data.publicUrl]);
+      toast({ title: 'Imagem enviada com sucesso' });
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao enviar imagem',
+        description: error.message,
+        variant: 'destructive'
+      });
+    } finally {
+      setUploading(false);
+      // Reset input
+      e.target.value = '';
     }
   };
 
@@ -265,13 +306,38 @@ export function PropertyForm({ property, onClose }: PropertyFormProps) {
               <Input
                 value={newImageUrl}
                 onChange={(e) => setNewImageUrl(e.target.value)}
-                placeholder="URL da imagem"
+                placeholder="URL da imagemou use o botão de upload"
                 className="flex-1"
               />
               <Button type="button" variant="outline" onClick={addImage}>
                 <Plus className="w-4 h-4" />
               </Button>
+
+              <div className="relative">
+                <input
+                  type="file"
+                  id="image-upload"
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  disabled={uploading}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={uploading}
+                  onClick={() => document.getElementById('image-upload')?.click()}
+                  title="Upload de imagem"
+                >
+                  {uploading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
             </div>
+
             {images.length > 0 && (
               <div className="grid grid-cols-4 gap-2">
                 {images.map((img, idx) => (
