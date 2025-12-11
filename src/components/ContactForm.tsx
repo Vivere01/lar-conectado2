@@ -13,6 +13,7 @@ const contactSchema = z.object({
   name: z.string().trim().min(2, 'Nome deve ter pelo menos 2 caracteres').max(100, 'Nome muito longo'),
   email: z.string().trim().email('Email inválido').max(255, 'Email muito longo'),
   phone: z.string().trim().min(10, 'Telefone inválido').max(20, 'Telefone muito longo'),
+  location: z.string().trim().max(100, 'Localização muito longa').optional(),
   message: z.string().trim().max(1000, 'Mensagem muito longa').optional(),
 });
 
@@ -38,11 +39,17 @@ export function ContactForm({ propertyId, propertyTitle }: ContactFormProps) {
 
   const onSubmit = async (data: ContactFormData) => {
     try {
+      // Combine location and description into the message field
+      const combinedMessage = `
+${data.location ? `Localização de Interesse: ${data.location}` : ''}
+${data.message ? `Descrição/Mensagem: ${data.message}` : ''}
+      `.trim();
+
       await createContact.mutateAsync({
         name: data.name,
         email: data.email,
         phone: data.phone,
-        message: data.message || null,
+        message: combinedMessage || null,
         property_id: propertyId || null,
       });
       
@@ -105,8 +112,19 @@ export function ContactForm({ propertyId, propertyTitle }: ContactFormProps) {
       </div>
 
       <div>
+        <Input
+          placeholder="Localização desejada (Bairro/Cidade)"
+          {...register('location')}
+          className={errors.location ? 'border-destructive' : ''}
+        />
+        {errors.location && (
+          <p className="text-sm text-destructive mt-1">{errors.location.message}</p>
+        )}
+      </div>
+
+      <div>
         <Textarea
-          placeholder="Sua mensagem (opcional)"
+          placeholder="Descrição do imóvel que deseja / Mensagem"
           rows={4}
           {...register('message')}
           className={errors.message ? 'border-destructive' : ''}

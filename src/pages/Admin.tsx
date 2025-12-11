@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAdminProperties, useDeleteProperty, useUpdateProperty } from '@/hooks/useProperties';
 import { useContacts, useDeleteContact } from '@/hooks/useContacts';
 import { PropertyForm } from '@/components/admin/PropertyForm';
+import { LeadsKanban } from '@/components/admin/LeadsKanban';
 import { propertyTypeLabels, transactionTypeLabels, Property } from '@/types/property';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -250,34 +251,7 @@ export default function Admin() {
                 <Loader2 className="w-8 h-8 animate-spin text-primary" />
               </div>
             ) : contacts && contacts.length > 0 ? (
-              <div className="grid gap-4">
-                {contacts.map((contact) => (
-                  <div key={contact.id} className="bg-card rounded-xl p-6 shadow-card">
-                    <div className="flex items-start justify-between">
-                      <div className="space-y-1">
-                        <h3 className="font-semibold text-foreground">{contact.name}</h3>
-                        <p className="text-sm text-muted-foreground">{contact.email}</p>
-                        <p className="text-sm text-muted-foreground">{contact.phone}</p>
-                        {contact.message && (
-                          <p className="text-sm text-foreground mt-2 pt-2 border-t border-border">
-                            {contact.message}
-                          </p>
-                        )}
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {new Date(contact.created_at).toLocaleString('pt-BR')}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setDeleteContactId(contact.id)}
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <LeadsKanban contacts={contacts || []} />
             ) : (
               <div className="text-center py-12 bg-card rounded-xl">
                 <p className="text-muted-foreground">Nenhum contato recebido</p>
