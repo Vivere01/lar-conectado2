@@ -6,6 +6,13 @@ import { ContactForm } from '@/components/ContactForm';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
 import { useProperty } from '@/hooks/useProperties';
 import { propertyTypeLabels, transactionTypeLabels } from '@/types/property';
 import { useToast } from '@/hooks/use-toast';
@@ -91,26 +98,31 @@ export default function PropertyDetail() {
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-6">
               {/* Gallery */}
-              <div className="rounded-xl overflow-hidden">
-                <img
-                  src={images[0]}
-                  alt={property.title}
-                  className="w-full aspect-video object-cover"
-                />
-              </div>
 
-              {images.length > 1 && (
-                <div className="grid grid-cols-4 gap-2">
-                  {images.slice(1, 5).map((img, idx) => (
-                    <img
-                      key={idx}
-                      src={img}
-                      alt={`${property.title} ${idx + 2}`}
-                      className="rounded-lg aspect-square object-cover"
-                    />
-                  ))}
-                </div>
-              )}
+              {/* Gallery */}
+              <div className="rounded-xl overflow-hidden bg-muted">
+                <Carousel className="w-full">
+                  <CarouselContent>
+                    {images.map((img, index) => (
+                      <CarouselItem key={index}>
+                        <div className="aspect-video w-full relative overflow-hidden">
+                          <img
+                            src={img}
+                            alt={`${property.title} - Imagem ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  {images.length > 1 && (
+                    <>
+                      <CarouselPrevious className="left-4" />
+                      <CarouselNext className="right-4" />
+                    </>
+                  )}
+                </Carousel>
+              </div>
 
               {/* Info */}
               <div className="bg-card rounded-xl p-6 shadow-card">
