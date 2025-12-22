@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMortgageSimulation } from "@/hooks/useMortgageSimulation";
 import { Loader2, Calculator, ArrowRight } from "lucide-react";
+import { LoadingSimulationDialog } from "@/components/LoadingSimulationDialog";
 
 interface MortgageSimulationProps {
     propertyValue: number;
@@ -47,6 +48,24 @@ export function MortgageSimulation({ propertyValue, propertyId }: MortgageSimula
     const [leadIncome, setLeadIncome] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [showLoadingDialog, setShowLoadingDialog] = useState(loading);
+
+    // Control loading dialog duration (max 2.5 seconds)
+    useEffect(() => {
+        if (loading) {
+            setShowLoadingDialog(true);
+            const timer = setTimeout(() => {
+                setShowLoadingDialog(false);
+            }, 2500); // Max 2.5 seconds
+            return () => clearTimeout(timer);
+        } else {
+            // Small delay to show the dialog even for very fast loads
+            const timer = setTimeout(() => {
+                setShowLoadingDialog(false);
+            }, 300);
+            return () => clearTimeout(timer);
+        }
+    }, [loading]);
 
     const result = calculate();
 
@@ -70,16 +89,30 @@ export function MortgageSimulation({ propertyValue, propertyId }: MortgageSimula
         }
     };
 
-    if (loading) {
+    // Show loading dialog instead of basic loading card
+    if (showLoadingDialog) {
         return (
-            <Card className="w-full h-[400px] flex items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </Card>
+            <>
+                <LoadingSimulationDialog isOpen={showLoadingDialog} />
+                <Card id="simulacao" className="w-full bg-card shadow-card border-border overflow-hidden scroll-mt-24 opacity-50">
+                    <CardHeader className="bg-muted/50 pb-4">
+                        <div className="flex items-center gap-2">
+                            <Calculator className="h-5 w-5 text-primary" />
+                            <CardTitle className="text-xl font-serif">Simulação de Financiamento</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                        <div className="h-[400px] flex items-center justify-center">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </>
         );
     }
 
     return (
-        <Card className="w-full bg-card shadow-card border-border overflow-hidden">
+        <Card id="simulacao" className="w-full bg-card shadow-card border-border overflow-hidden scroll-mt-24">
             <CardHeader className="bg-muted/50 pb-4">
                 <div className="flex items-center gap-2">
                     <Calculator className="h-5 w-5 text-primary" />
