@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Users, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Users, Loader2, Calculator } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,8 @@ import { useAdminProperties, useDeleteProperty, useUpdateProperty } from '@/hook
 import { useContacts, useDeleteContact } from '@/hooks/useContacts';
 import { PropertyForm } from '@/components/admin/PropertyForm';
 import { LeadsKanban } from '@/components/admin/LeadsKanban';
+import { MortgageSettingsForm } from '@/components/admin/MortgageSettingsForm';
+import { MortgageSimulationsList } from '@/components/admin/MortgageSimulationsList';
 import { propertyTypeLabels, transactionTypeLabels, Property } from '@/types/property';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -123,11 +125,15 @@ export default function Admin() {
         </div>
 
         <Tabs defaultValue="properties" className="space-y-6">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsList className="grid w-full max-w-md grid-cols-3">
             <TabsTrigger value="properties">Imóveis</TabsTrigger>
             <TabsTrigger value="contacts">
               <Users className="w-4 h-4 mr-2" />
               Contatos
+            </TabsTrigger>
+            <TabsTrigger value="mortgage">
+              <Calculator className="w-4 h-4 mr-2" />
+              Financiamento
             </TabsTrigger>
           </TabsList>
 
@@ -257,6 +263,11 @@ export default function Admin() {
                 <p className="text-muted-foreground">Nenhum contato recebido</p>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="mortgage" className="space-y-6">
+            <MortgageSettingsForm />
+            <MortgageSimulationsList />
           </TabsContent>
         </Tabs>
       </main>

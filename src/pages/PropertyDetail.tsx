@@ -16,6 +16,7 @@ import {
 import { useProperty } from '@/hooks/useProperties';
 import { propertyTypeLabels, transactionTypeLabels } from '@/types/property';
 import { useToast } from '@/hooks/use-toast';
+import { MortgageSimulation } from '@/components/MortgageSimulation';
 
 export default function PropertyDetail() {
   const { id } = useParams<{ id: string }>();
@@ -198,6 +199,10 @@ export default function PropertyDetail() {
                     </p>
                   </div>
                 )}
+
+                <div className="pt-6 border-t border-border">
+                  <MortgageSimulation propertyValue={property.price} propertyId={property.id} />
+                </div>
               </div>
             </div>
 

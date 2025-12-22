@@ -11,6 +11,8 @@ import Login from "./pages/Login";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
+import MortgageSimulatorPage from "./pages/MortgageSimulatorPage";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -23,6 +25,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/imoveis" element={<Properties />} />
           <Route path="/imovel/:id" element={<PropertyDetail />} />
+          <Route path="/simulador-financiamento" element={<MortgageSimulatorPage />} />
           <Route path="/contato" element={<Contact />} />
           <Route path="/login" element={<Login />} />
           <Route path="/admin" element={<Admin />} />
