@@ -83,11 +83,11 @@ export function useAdminProperties() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('properties')
-        .select('*')
+        .select('*, property_mortgage_settings(use_custom_settings)')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return data as Property[];
+      return data as any[];
     },
   });
 }

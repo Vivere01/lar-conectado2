@@ -105,9 +105,26 @@ export function MortgageSettingsForm() {
         <Card>
             <CardHeader>
                 <CardTitle>Configurações do Simulador</CardTitle>
-                <CardDescription>Defina as taxas e limites padrão para a simulação de financiamento.</CardDescription>
+                <CardDescription>
+                    Defina as taxas e limites padrão para a simulação de financiamento (Configuração em Massa).
+                </CardDescription>
             </CardHeader>
             <CardContent>
+                <div className="mb-6 bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-md">
+                    <div className="flex">
+                        <div className="flex-shrink-0">
+                            <svg className="h-5 w-5 text-blue-500" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                            </svg>
+                        </div>
+                        <div className="ml-3">
+                            <p className="text-sm text-blue-700">
+                                <strong>Configuração Global vs. Individual:</strong> As taxas definidas aqui serão aplicadas a <strong>todos os imóveis</strong> por padrão. Caso queira definir condições exclusivas para um imóvel específico, utilize o ícone de calculadora (<span className="font-bold text-primary italic">Configurar Financiamento</span>) na lista de <strong>Imóveis</strong>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 <form onSubmit={handleSave} className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="space-y-2">
@@ -163,6 +180,6 @@ export function MortgageSettingsForm() {
                     </Button>
                 </form>
             </CardContent>
-        </Card>
+        </Card >
     );
 }
