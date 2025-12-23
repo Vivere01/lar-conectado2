@@ -222,6 +222,50 @@ export type Database = {
         }
         Relationships: []
       }
+      property_mortgage_settings: {
+        Row: {
+          created_at: string
+          custom_notice: string | null
+          id: string
+          interest_rate_annual: number | null
+          max_term_years: number | null
+          min_down_payment_percent: number | null
+          property_id: string
+          updated_at: string
+          use_custom_settings: boolean | null
+        }
+        Insert: {
+          created_at?: string
+          custom_notice?: string | null
+          id?: string
+          interest_rate_annual?: number | null
+          max_term_years?: number | null
+          min_down_payment_percent?: number | null
+          property_id: string
+          updated_at?: string
+          use_custom_settings?: boolean | null
+        }
+        Update: {
+          created_at?: string
+          custom_notice?: string | null
+          id?: string
+          interest_rate_annual?: number | null
+          max_term_years?: number | null
+          min_down_payment_percent?: number | null
+          property_id?: string
+          updated_at?: string
+          use_custom_settings?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_mortgage_settings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

@@ -17,7 +17,7 @@ export interface SimulationResult {
     numberOfInstallments: number;
 }
 
-export const useMortgageSimulation = (initialPropertyValue: number = 0) => {
+export const useMortgageSimulation = (initialPropertyValue: number = 0, propertyId?: string) => {
     const { toast } = useToast();
     const [propertyValue, setPropertyValue] = useState(initialPropertyValue);
     const [settings, setSettings] = useState<MortgageSettings | null>(null);
@@ -37,25 +37,58 @@ export const useMortgageSimulation = (initialPropertyValue: number = 0) => {
     useEffect(() => {
         const fetchSettings = async () => {
             try {
-                const { data, error } = await supabase
-                    .from('mortgage_settings')
-                    .select('*')
-                    .single();
+                let effectiveSettings: MortgageSettings | null = null;
 
-                if (error) throw error;
+                // First, try to get property-specific settings if propertyId is provided
+                if (propertyId) {
+                    const { data: propertySettings, error: propertyError } = await supabase
+                        .from('property_mortgage_settings')
+                        .select('*')
+                        .eq('property_id', propertyId)
+                        .single();
 
-                if (data) {
-                    setSettings({
-                        default_interest_rate_annual: data.default_interest_rate_annual,
-                        min_down_payment_percent: data.min_down_payment_percent,
-                        max_term_years: data.max_term_years,
-                        legal_notice: data.legal_notice || '',
-                    });
-                    setInterestRate(data.default_interest_rate_annual);
-                    setTermYears(Math.min(30, data.max_term_years));
+                    if (!propertyError && propertySettings && propertySettings.use_custom_settings) {
+                        // Get global settings for fallback values
+                        const { data: globalSettings } = await supabase
+                            .from('mortgage_settings')
+                            .select('*')
+                            .single();
 
-                    // Set initial down payment (e.g. 20%)
-                    const minDown = propertyValue * (data.min_down_payment_percent / 100);
+                        effectiveSettings = {
+                            default_interest_rate_annual: propertySettings.interest_rate_annual ?? globalSettings?.default_interest_rate_annual ?? 9.9,
+                            min_down_payment_percent: propertySettings.min_down_payment_percent ?? globalSettings?.min_down_payment_percent ?? 20,
+                            max_term_years: propertySettings.max_term_years ?? globalSettings?.max_term_years ?? 35,
+                            legal_notice: propertySettings.custom_notice || globalSettings?.legal_notice || '',
+                        };
+                    }
+                }
+
+                // If no property-specific settings, use global settings
+                if (!effectiveSettings) {
+                    const { data, error } = await supabase
+                        .from('mortgage_settings')
+                        .select('*')
+                        .single();
+
+                    if (error) throw error;
+
+                    if (data) {
+                        effectiveSettings = {
+                            default_interest_rate_annual: data.default_interest_rate_annual,
+                            min_down_payment_percent: data.min_down_payment_percent,
+                            max_term_years: data.max_term_years,
+                            legal_notice: data.legal_notice || '',
+                        };
+                    }
+                }
+
+                if (effectiveSettings) {
+                    setSettings(effectiveSettings);
+                    setInterestRate(effectiveSettings.default_interest_rate_annual);
+                    setTermYears(Math.min(30, effectiveSettings.max_term_years));
+
+                    // Set initial down payment
+                    const minDown = propertyValue * (effectiveSettings.min_down_payment_percent / 100);
                     setDownPayment(minDown);
                 }
             } catch (error) {
@@ -76,7 +109,7 @@ export const useMortgageSimulation = (initialPropertyValue: number = 0) => {
         if (propertyValue > 0) {
             fetchSettings();
         }
-    }, [propertyValue]);
+    }, [propertyValue, propertyId]);
 
     const calculate = (): SimulationResult => {
         const financedValue = Math.max(0, propertyValue - downPayment);
