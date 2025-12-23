@@ -194,12 +194,18 @@ export default function Admin() {
                             {formatPrice(property.price)}
                           </td>
                           <td className="px-4 py-4">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <Badge className={property.active ? 'bg-green-500' : 'bg-muted'}>
                                 {property.active ? 'Ativo' : 'Inativo'}
                               </Badge>
                               {property.featured && (
                                 <Badge className="bg-gold">Destaque</Badge>
+                              )}
+                              {property.property_mortgage_settings?.[0]?.use_custom_settings && (
+                                <Badge variant="outline" className="border-primary text-primary font-bold">
+                                  <Calculator className="w-3 h-3 mr-1" />
+                                  Financ. Exclusivo
+                                </Badge>
                               )}
                             </div>
                           </td>
@@ -277,6 +283,17 @@ export default function Admin() {
           </TabsContent>
 
           <TabsContent value="mortgage" className="space-y-6">
+            <div className="bg-card p-6 rounded-xl shadow-sm border border-border">
+              <h2 className="text-xl font-bold mb-2 flex items-center">
+                <Calculator className="w-5 h-5 mr-2 text-primary" />
+                Gestão de Financiamento
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Aqui você controla como o simulador de parcelas aparece para os seus clientes.
+                Você pode definir uma configuração <strong>global</strong> abaixo, que será usada em todos os imóveis por padrão.
+                Se desejar que um imóvel específico tenha taxas diferentes, vá na aba <strong>Imóveis</strong> e use o ícone de calculadora na linha correspondente.
+              </p>
+            </div>
             <MortgageSettingsForm />
             <MortgageSimulationsList />
           </TabsContent>
