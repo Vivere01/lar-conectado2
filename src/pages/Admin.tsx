@@ -11,7 +11,9 @@ import { PropertyForm } from '@/components/admin/PropertyForm';
 import { LeadsKanban } from '@/components/admin/LeadsKanban';
 import { MortgageSettingsForm } from '@/components/admin/MortgageSettingsForm';
 import { MortgageSimulationsList } from '@/components/admin/MortgageSimulationsList';
+import { PropertyMortgageSettingsForm } from '@/components/admin/PropertyMortgageSettingsForm';
 import { propertyTypeLabels, transactionTypeLabels, Property } from '@/types/property';
+import { X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -38,6 +40,7 @@ export default function Admin() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [mortgageProperty, setMortgageProperty] = useState<Property | null>(null);
   const [deletePropertyId, setDeletePropertyId] = useState<string | null>(null);
   const [deleteContactId, setDeleteContactId] = useState<string | null>(null);
 
@@ -205,6 +208,14 @@ export default function Admin() {
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                onClick={() => setMortgageProperty(property)}
+                                title="Configurar Financiamento"
+                              >
+                                <Calculator className="w-4 h-4 text-primary" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => toggleFeatured(property)}
                                 title={property.featured ? 'Remover destaque' : 'Destacar'}
                               >
@@ -278,6 +289,28 @@ export default function Admin() {
           property={editingProperty}
           onClose={() => { setShowForm(false); setEditingProperty(null); }}
         />
+      )}
+
+      {/* Property Mortgage Settings Dialog */}
+      {mortgageProperty && (
+        <div className="fixed inset-0 z-50 bg-foreground/50 flex items-center justify-center p-4">
+          <div className="bg-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-card p-4 border-b border-border flex items-center justify-between">
+              <h2 className="text-xl font-serif font-bold">
+                Configurar Financiamento
+              </h2>
+              <Button variant="ghost" size="icon" onClick={() => setMortgageProperty(null)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            <div className="p-6">
+              <PropertyMortgageSettingsForm
+                propertyId={mortgageProperty.id}
+                propertyTitle={mortgageProperty.title}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Delete Property Dialog */}

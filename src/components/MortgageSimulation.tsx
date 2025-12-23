@@ -41,7 +41,7 @@ export function MortgageSimulation({ propertyValue, propertyId }: MortgageSimula
         saveSimulation,
         propertyValue: statePropertyValue,
         setPropertyValue,
-    } = useMortgageSimulation(propertyValue);
+    } = useMortgageSimulation(propertyValue, propertyId);
 
     const [leadName, setLeadName] = useState("");
     const [leadWhatsapp, setLeadWhatsapp] = useState("");

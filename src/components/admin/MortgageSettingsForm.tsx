@@ -28,9 +28,15 @@ export function MortgageSettingsForm() {
             const { data, error } = await supabase
                 .from('mortgage_settings')
                 .select('*')
-                .single();
+                .maybeSingle();
 
-            if (error) throw error;
+            if (error) {
+                // If the table doesn't exist, we'll see a 404 or similar error
+                // We'll let the user see the form but they might fail to save if they don't run the SQL
+                console.error('Error fetching mortgage settings. Table might be missing:', error);
+                return;
+            }
+
             if (data) {
                 setSettings({
                     id: data.id,
@@ -42,7 +48,7 @@ export function MortgageSettingsForm() {
             }
         } catch (error) {
             console.error('Error fetching settings:', error);
-            toast({ title: 'Erro ao carregar configurações', variant: 'destructive' });
+            // Don't show toast error here to avoid annoying user if table is just not created yet
         } finally {
             setLoading(false);
         }
@@ -52,21 +58,42 @@ export function MortgageSettingsForm() {
         e.preventDefault();
         setSaving(true);
         try {
-            const { error } = await supabase
-                .from('mortgage_settings')
-                .update({
-                    default_interest_rate_annual: settings.default_interest_rate_annual,
-                    min_down_payment_percent: settings.min_down_payment_percent,
-                    max_term_years: settings.max_term_years,
-                    legal_notice: settings.legal_notice,
-                })
-                .eq('id', settings.id);
+            let error;
+            if (settings.id) {
+                const { error: updateError } = await supabase
+                    .from('mortgage_settings')
+                    .update({
+                        default_interest_rate_annual: settings.default_interest_rate_annual,
+                        min_down_payment_percent: settings.min_down_payment_percent,
+                        max_term_years: settings.max_term_years,
+                        legal_notice: settings.legal_notice,
+                    })
+                    .eq('id', settings.id);
+                error = updateError;
+            } else {
+                const { data, error: insertError } = await supabase
+                    .from('mortgage_settings')
+                    .insert([{
+                        default_interest_rate_annual: settings.default_interest_rate_annual,
+                        min_down_payment_percent: settings.min_down_payment_percent,
+                        max_term_years: settings.max_term_years,
+                        legal_notice: settings.legal_notice,
+                    }])
+                    .select()
+                    .single();
+                error = insertError;
+                if (data) setSettings(prev => ({ ...prev, id: data.id }));
+            }
 
             if (error) throw error;
             toast({ title: 'Configurações salvas com sucesso' });
-        } catch (error) {
-            console.error('Error updating settings:', error);
-            toast({ title: 'Erro ao salvar', variant: 'destructive' });
+        } catch (error: any) {
+            console.error('Error saving settings:', error);
+            toast({
+                title: 'Erro ao salvar',
+                description: error.message || 'Verifique se as tabelas de banco de dados foram criadas.',
+                variant: 'destructive'
+            });
         } finally {
             setSaving(false);
         }
