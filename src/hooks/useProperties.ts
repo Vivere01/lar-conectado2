@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Property, PropertyType, TransactionType } from '@/types/property';
+import { useTenant } from './useTenant';
 
 export function useProperties(filters?: {
   search?: string;
@@ -8,12 +9,17 @@ export function useProperties(filters?: {
   transactionType?: string;
   neighborhood?: string;
 }) {
+  const { tenant } = useTenant();
+
   return useQuery({
-    queryKey: ['properties', filters],
+    queryKey: ['properties', filters, tenant?.id],
     queryFn: async () => {
+      if (!tenant) return [];
+
       let query = supabase
         .from('properties')
         .select('*')
+        .eq('tenant_id', tenant.id)
         .eq('active', true)
         .order('featured', { ascending: false })
         .order('created_at', { ascending: false });
@@ -60,12 +66,17 @@ export function useProperty(id: string) {
 }
 
 export function useFeaturedProperties() {
+  const { tenant } = useTenant();
+
   return useQuery({
-    queryKey: ['properties', 'featured'],
+    queryKey: ['properties', 'featured', tenant?.id],
     queryFn: async () => {
+      if (!tenant) return [];
+
       const { data, error } = await supabase
         .from('properties')
         .select('*')
+        .eq('tenant_id', tenant.id)
         .eq('active', true)
         .eq('featured', true)
         .order('created_at', { ascending: false })
@@ -78,12 +89,17 @@ export function useFeaturedProperties() {
 }
 
 export function useAdminProperties() {
+  const { tenant } = useTenant();
+
   return useQuery({
-    queryKey: ['properties', 'admin'],
+    queryKey: ['properties', 'admin', tenant?.id],
     queryFn: async () => {
+      if (!tenant) return [];
+
       const { data, error } = await supabase
         .from('properties')
         .select('*, property_mortgage_settings(use_custom_settings)')
+        .eq('tenant_id', tenant.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -94,12 +110,15 @@ export function useAdminProperties() {
 
 export function useCreateProperty() {
   const queryClient = useQueryClient();
+  const { tenant } = useTenant();
 
   return useMutation({
     mutationFn: async (property: Omit<Property, 'id' | 'created_at' | 'updated_at'>) => {
+      if (!tenant) throw new Error("Tenant não carregado");
+
       const { data, error } = await supabase
         .from('properties')
-        .insert(property)
+        .insert({ ...property, tenant_id: tenant.id })
         .select()
         .single();
 
